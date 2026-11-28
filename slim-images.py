@@ -24,7 +24,8 @@ def kind_of(raw):
 jobs = [(p, wh) for p, wh in data["shown"].items()] + [(p, None) for p in data["hidden"]]
 before = after = 0
 for path, wh in jobs:
-    f = os.path.join("site", path.lstrip("/"))
+    # /_fc/ib/* is copied from demos/* by inject-demos.mjs on every build: slim the source, not the copy
+    f = os.path.join("demos", path[len("/_fc/ib/"):]) if path.startswith("/_fc/ib/") else os.path.join("site", path.lstrip("/"))
     if not os.path.isfile(f): print("missing", path); continue
     raw = open(f, "rb").read(); kind = kind_of(raw)
     if not kind: continue
