@@ -129,7 +129,10 @@
 .ibf-p small{display:block;margin-top:6px;font:500 12px/1.2 Urbanist,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#71717a}
 
 
-.ibacc{overflow:clip;overflow-clip-margin:16px}
+.ibacc{overflow:clip;overflow-clip-margin:16px;justify-content:flex-start!important} /* content fills the card exactly at rest, so top-pinning only stops it drifting while the height moves */
+/* services accordion: frozen copy of a card's previous look, faded out over the new one */
+.ibacc-ghost{position:absolute!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:100%!important;max-height:100%!important;overflow:hidden!important;border-radius:inherit;margin:0!important;box-shadow:none!important;pointer-events:none!important;z-index:5;transform:none!important;justify-content:flex-start!important}
+.ibacc-veil{z-index:4!important;max-height:none!important}
 
 [data-framer-name="Left- LocationCTA"]{align-self:stretch;height:auto!important;min-height:660px}
 

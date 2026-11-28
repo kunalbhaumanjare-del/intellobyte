@@ -22,6 +22,23 @@ async function walk(d) {
 }
 await walk(OUT);
 
+// Framer's on-page editor bar loads a hidden framer.com/edit page (+ its fonts) for every visitor; it is only
+// for editing in Framer. Drop it: the original expression moves to an unused key, EditorBar becomes undefined.
+{
+  const dir = join(OUT, "_fc", "sites");
+  let hits = 0;
+  for (const d of await readdir(dir, { withFileTypes: true })) {
+    const p = join(dir, d.name, "");
+    if (!d.isDirectory()) continue;
+    for (const f of await readdir(p)) {
+      if (!f.startsWith("script_main.")) continue;
+      const fp = join(p, f), s = await readFile(fp, "utf8"), k = "EditorBar:n===void 0?void 0:";
+      if (s.includes(k)) { await writeFile(fp, s.replace(k, "EditorBar:void 0,ibNoEditorBar:n===void 0?void 0:")); hits++; }
+    }
+  }
+  if (!hits) throw new Error("EditorBar not found in script_main: Framer output changed, check build-static.mjs");
+}
+
 // 404 page: same markup the route served
 const route = await readFile("app/[[...path]]/route.js", "utf8");
 const m = route.match(/const NOT_FOUND = `([\s\S]*?)`;/);

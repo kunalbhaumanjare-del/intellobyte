@@ -273,33 +273,126 @@
       [...kp.querySelectorAll('[data-framer-name^="key pt"]')].forEach((e) => { const v = e.textContent.trim(); if (!v) return; if (seen.has(v)) e.style.display = "none"; else seen.add(v); });
     });
   }
-  // Services accordion: animate the real card height (Framer's own layout animation was removed in inject-demos.mjs)
+  // Services accordion (v2). Framer swaps the cards' variants instantly; this turns that into one smooth motion.
+  // - heights: every changing card follows ONE clock and ONE easing (rAF, writes only), so the list's total height
+  //   stays constant and nothing below the section moves; the list box is held at its (interpolated) height and
+  //   layout-contained, so a frame re-lays out 4 cards instead of the whole page
+  // - looks: at pointerdown each card's current look is cloned; when Framer switches, the clone sits on top of the
+  //   card and fades out, a true crossfade old look -> new look (no white box, no blinking title)
+  // - desktop: the service picture on the left crossfades the same way
+  // - phones: the tapped card stays under the finger (scroll follows the same clock)
+  // - a click mid-animation continues from the cards' current heights
+  // Framer's own layout projection for these cards is removed in inject-demos.mjs.
   (function accordion() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const SEL = '[class*="framer-rmIXD"][data-framer-name]';
-    let snap = new Map();
-    const take = () => { snap = new Map([...document.querySelectorAll(SEL)].map((c) => [c, c.getBoundingClientRect().height])); };
     const mob = matchMedia("(max-width: 809px)");
-    let anchor = null;
-    document.addEventListener("pointerdown", (e) => { const c = e.target.closest && e.target.closest(SEL); if (c) { take(); anchor = { c, top: c.getBoundingClientRect().top }; } }, true);
-    // phones: keep the tapped card under the finger while the open card above it collapses (no page jump)
-    const hold = (ms) => { if (!mob.matches || !anchor) return; const { c, top } = anchor, t0 = performance.now(); const f = () => { const d = c.getBoundingClientRect().top - top; if (Math.abs(d) > 0.5) scrollBy({ top: d, behavior: "instant" }); if (performance.now() - t0 < ms) requestAnimationFrame(f); }; f(); };
+    const slow = () => window.__ibAccSlow || 1; // test hook: slow motion for inspection, never set on the live site
+    const DUR = () => (mob.matches ? 520 : 640) * slow(), FADE = () => (mob.matches ? 260 : 340) * slow();
+    // easing cubic-bezier(.22,1,.36,1), solved per frame
+    const ease = ((x1, y1, x2, y2) => {
+      const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+      const X = (t) => ((ax * t + bx) * t + cx) * t, Y = (t) => ((ay * t + by) * t + cy) * t, dX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+      return (x) => { let t = x; for (let i = 0; i < 8; i++) { const d = dX(t); if (Math.abs(d) < 1e-6) break; t -= (X(t) - x) / d; } return Y(Math.min(1, Math.max(0, t))); };
+    })(0.22, 1, 0.36, 1);
+    const vis = () => [...document.querySelectorAll(SEL)].filter((c) => c.offsetHeight > 0);
+    const listOf = (cs) => { let p = cs[0] && cs[0].parentElement; while (p && !cs.every((c) => p.contains(c))) p = p.parentElement; return p; };
+    const svcImg = () => [...document.querySelectorAll('img[src*="/_fc/ib/svc/"]')].find((i) => i.offsetWidth > 40);
+
+    let snap = null, run = null, locked = null;
+    // the list box stays locked (fixed size, contained) after an animation: releasing it would re-lay out the whole
+    // page in one ~80 ms frame right as the motion ends. Its size is already the final one; a resize releases it.
+    const unlock = () => { if (locked && !run) { locked.style.height = locked.style.width = locked.style.contain = ""; locked = null; } };
+    addEventListener("resize", unlock, { passive: true });
+    const stop = () => {
+      if (!run) return;
+      cancelAnimationFrame(run.raf);
+      run.cards.forEach((c) => { c.style.height = ""; c.classList.remove("ibacc"); }); // cheap: inside the locked box
+      run.pos.forEach((c) => (c.style.position = ""));
+      document.documentElement.classList.remove("ib-anim");
+      run = null;
+    };
+    // a frozen copy of a card's current look, laid over the card and faded out
+    const look = (c) => {
+      const g = c.cloneNode(true);
+      g.removeAttribute("data-framer-name"); g.removeAttribute("id");
+      g.querySelectorAll("[data-framer-name]").forEach((n) => n.removeAttribute("data-framer-name"));
+      g.classList.add("ibacc-ghost");
+      g.style.height = c.getBoundingClientRect().height + "px";
+      return g;
+    };
+    const fadeGhost = (host, g) => {
+      host.appendChild(g);
+      const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE(), easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+      a.onfinish = a.oncancel = () => g.remove();
+    };
+
+    document.addEventListener("pointerdown", (e) => {
+      const c = e.target.closest && e.target.closest(SEL);
+      if (!c || e.target.closest(".ibacc-ghost")) return;
+      const cs = vis(), list = listOf(cs), pic = !mob.matches && svcImg();
+      snap = {
+        h: new Map(cs.map((k) => [k, k.getBoundingClientRect().height])), // current (maybe mid-animation) heights
+        ghost: new Map(cs.map((k) => [k, look(k)])),
+        bg: new Map(cs.map((k) => [k, getComputedStyle(k).backgroundColor])),
+        list, listH: list ? list.getBoundingClientRect().height : 0, listW: list ? list.getBoundingClientRect().width : 0, tapped: c, y: scrollY, at: performance.now(),
+        pic: pic && (pic.currentSrc || pic.src),
+      };
+    }, true);
+
     new MutationObserver((ms) => {
-      if (!snap.size) return;
-      const ch = new Set(ms.map((m) => m.target).filter((n) => n.matches && n.matches(SEL)));
-      if (!ch.size) return;
+      if (!snap || !ms.some((m) => m.target.matches && m.target.matches(SEL))) return;
+      const s = snap; snap = null;
+      if (performance.now() - s.at > 1200) return; // a click that changed nothing: never animate a later, unrelated change
+      stop(); // mid-animation click: clear old inline heights before measuring the new layout
       dedupePills(); // before measuring, or the card is measured taller than it ends up and snaps at the end
-      const before = snap; snap = new Map();
-      ch.forEach((c) => {
-        const h0 = before.get(c), h1 = c.getBoundingClientRect().height;
-        if (h0 == null || Math.abs(h0 - h1) < 2) return;
-        c.classList.add("ibacc");
-        const a = c.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: mob.matches ? 480 : h1 > h0 ? 780 : 520, easing: "cubic-bezier(.32,.72,0,1)" });
-        hold(mob.matches ? 520 : 0);
-        if (mob.matches) { document.documentElement.classList.add("ib-anim"); clearTimeout(window.__iba); window.__iba = setTimeout(() => document.documentElement.classList.remove("ib-anim"), 560); }
-        a.onfinish = a.oncancel = () => c.classList.remove("ibacc");
-        if (h1 > h0) [...c.children].forEach((k) => k.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: mob.matches ? 380 : 560, delay: mob.matches ? 90 : 170, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+      const cs = vis(), list = listOf(cs);
+      const to = new Map(cs.map((k) => [k, k.getBoundingClientRect().height]));
+      const moving = cs.filter((k) => s.h.has(k) && Math.abs(s.h.get(k) - to.get(k)) > 1);
+      if (!moving.length) return;
+
+      // looks: old look fades out on top of the new one (the card must be its containing block)
+      const pos = moving.filter((k) => getComputedStyle(k).position === "static");
+      pos.forEach((k) => (k.style.position = "relative"));
+      moving.forEach((k) => {
+        const g = s.ghost.get(k); if (!g) return;
+        if (to.get(k) > s.h.get(k)) { // growing card: the old colour also covers the newly opened area, under the copy
+          const v = document.createElement("div"); v.className = "ibacc-ghost ibacc-veil"; v.style.background = s.bg.get(k); v.style.height = "100%";
+          fadeGhost(k, v);
+        }
+        fadeGhost(k, g);
       });
+      // desktop picture: crossfade old -> new
+      const now = !mob.matches && svcImg();
+      if (s.pic && now && (now.currentSrc || now.src) !== s.pic) {
+        const g = now.cloneNode(); g.removeAttribute("srcset"); g.src = s.pic; g.alt = "";
+        const cs2 = getComputedStyle(now), box = now.parentElement;
+        if (getComputedStyle(box).position === "static") box.style.position = "relative";
+        Object.assign(g.style, { position: "absolute", left: now.offsetLeft + "px", top: now.offsetTop + "px", width: now.offsetWidth + "px", height: now.offsetHeight + "px", objectFit: cs2.objectFit, borderRadius: cs2.borderRadius, pointerEvents: "none", margin: "0" });
+        fadeGhost(box, g);
+      }
+
+      // heights: one clock, writes only
+      const from = new Map(moving.map((k) => [k, s.h.get(k)]));
+      const listH1 = s.listH + moving.reduce((t, k) => t + to.get(k) - from.get(k), 0); // cards stack vertically
+      moving.forEach((k) => { k.classList.add("ibacc"); k.style.height = from.get(k) + "px"; });
+      const lock = list && list === s.list;
+      // fixed width + height + size/layout containment: the list is a relayout boundary, the page outside stays still
+      if (lock) { list.style.width = s.listW + "px"; list.style.height = s.listH + "px"; list.style.contain = "size layout style"; locked = list; }
+      // phones: keep the tapped card under the finger (cards above it change height)
+      const shift = mob.matches ? moving.filter((k) => k.compareDocumentPosition(s.tapped) & Node.DOCUMENT_POSITION_FOLLOWING).reduce((t, k) => t + to.get(k) - from.get(k), 0) : 0;
+      if (mob.matches) document.documentElement.classList.add("ib-anim");
+      // the clock starts on the 2nd frame: the 1st one (new variant's first paint) can be slow, and must not eat the motion
+      const dur = DUR(); let t0 = 0, n = 0;
+      const frame = (t) => {
+        if (++n === 2) t0 = t;
+        const p = n < 2 ? 0 : Math.min(1, (t - t0) / dur), e = ease(p);
+        moving.forEach((k) => { k.style.height = (from.get(k) + (to.get(k) - from.get(k)) * e).toFixed(2) + "px"; });
+        if (lock) list.style.height = (s.listH + (listH1 - s.listH) * e).toFixed(2) + "px";
+        if (shift) window.scrollTo(0, s.y + shift * e);
+        if (p < 1) run.raf = requestAnimationFrame(frame); else stop();
+      };
+      run = { cards: moving, list: lock ? list : null, pos, raf: requestAnimationFrame(frame) };
     }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-framer-name"] });
   })();
 
