@@ -21,7 +21,7 @@ for await (const f of walk("site")) {
   t = t.replace(/<link[^>]*rel="(?:shortcut )?icon"[^>]*>|<link[^>]*rel="apple-touch-icon"[^>]*>/g, "").replace("</head>", icons + "</head>");
   // link-preview card (WhatsApp/LinkedIn/X): brand image + real URL instead of the template's
   t = t.replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*"/g, `$1http://localhost:3000/_fc/ib/og-image.png?v=${v}"`)
-       .replaceAll("https://intellobyte-v1.framer.website", "https://www.intellobyte.in"); // canonical + og:url -> real domain
+       .replaceAll("https://intellobyte-v1.framer.website", "https://www.intellobyte.com"); // canonical + og:url -> real domain
   if (!t.includes('og:image:width')) t = t.replace('</head>', '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:site_name" content="Intellobyte"></head>');
   // featured card linked to leftover template case studies: point it at the section instead (click opens the demo video)
   t = t.replace(/href="\.\/work\/[^"]*"/g, 'href="./#works"');
@@ -96,21 +96,21 @@ for (const d of await readdir("site/_fc/sites", { withFileTypes: true })) {
   for (const f of await readdir(join("site/_fc/sites", d.name))) {
     if (!f.endsWith(".mjs")) continue;
     const p = join("site/_fc/sites", d.name, f), t = await readFile(p, "utf8");
-    if (t.includes("intellobyte-v1.framer.website")) await writeFile(p, t.replaceAll("https://intellobyte-v1.framer.website", "https://www.intellobyte.in"));
+    if (t.includes("intellobyte-v1.framer.website")) await writeFile(p, t.replaceAll("https://intellobyte-v1.framer.website", "https://www.intellobyte.com"));
   }
 }
 await writeFile("site/robots.txt", `User-agent: *
 Allow: /
 Disallow: /work/
 
-Sitemap: https://www.intellobyte.in/sitemap.xml
+Sitemap: https://www.intellobyte.com/sitemap.xml
 `);
 await writeFile("site/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.intellobyte.in/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://www.intellobyte.in/services</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://www.intellobyte.in/privacy-policy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://www.intellobyte.in/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://www.intellobyte.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://www.intellobyte.com/services</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.intellobyte.com/privacy-policy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://www.intellobyte.com/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>
 `);
 
@@ -132,7 +132,7 @@ for (const d of await readdir("site/_fc/sites", { withFileTypes: true })) {
     ["UbJWZUv36:`K`,uQJLaiAY3:`OUR GROWTH`,variant:Ks(`bSMvDR3DK`),Waf0ZsqkX:`230`", "UbJWZUv36:`+`,uQJLaiAY3:`Websites Delivered`,variant:Ks(`bSMvDR3DK`),Waf0ZsqkX:`100`"],
     ["UbJWZUv36:`%`,uQJLaiAY3:`UPTIME FOR KEY FLOWS`,variant:Ks(`bSMvDR3DK`),Waf0ZsqkX:`95`", "UbJWZUv36:`+`,uQJLaiAY3:`Brands Served`,variant:Ks(`bSMvDR3DK`),Waf0ZsqkX:`50`"],
     // hidden template "NEW TEMPLATE" button linking to the Framer marketplace
-    ["https://www.framer.com/community/marketplace/templates/67833/", "https://www.intellobyte.in/"],
+    ["https://www.framer.com/community/marketplace/templates/67833/", "https://www.intellobyte.com/"],
     ["children:`NEW TEMPLATE`", "children:``"],
     ["`Founder, Yodha Electronics, Delhi`", "``"], // template testimonial role (hidden card)
   ];
@@ -153,7 +153,7 @@ for (const d of await readdir("site/_fc/sites", { withFileTypes: true })) {
   for await (const f of walk("site")) {
     const t0 = await readFile(f, "utf8");
     let t = t0.replaceAll(QUOTE_OLD, QUOTE_NEW)
-      .replaceAll("https://www.framer.com/community/marketplace/templates/67833/", "https://www.intellobyte.in/")
+      .replaceAll("https://www.framer.com/community/marketplace/templates/67833/", "https://www.intellobyte.com/")
       .replaceAll(">NEW TEMPLATE<", "><").replaceAll(">Founder, Yodha Electronics, Delhi<", "><");
     t = stat(t, "OUR GROWTH", "230", "K", "Websites Delivered", "100", "+");
     t = stat(t, "UPTIME FOR KEY FLOWS", "95", "%", "Brands Served", "50", "+");
@@ -168,15 +168,15 @@ for (const d of await readdir("site/_fc/sites", { withFileTypes: true })) {
   const SVC = { t: "Web Development, App & Software Services in Pune | Intellobyte",
     d: "Website development, custom software, iOS & Android app development, UI/UX design and AI automation services in Pune by Intellobyte. Get a free quote for your project." };
   const LD = { "@context": "https://schema.org", "@graph": [
-    { "@type": "ProfessionalService", "@id": "https://www.intellobyte.in/#org", name: "Intellobyte", alternateName: "Intellobyte Tech Solution",
-      description: HOME.d, url: "https://www.intellobyte.in/", logo: "https://www.intellobyte.in/_fc/ib/icon-512.png", image: "https://www.intellobyte.in/_fc/ib/og-image.png",
+    { "@type": "ProfessionalService", "@id": "https://www.intellobyte.com/#org", name: "Intellobyte", alternateName: "Intellobyte Tech Solution",
+      description: HOME.d, url: "https://www.intellobyte.com/", logo: "https://www.intellobyte.com/_fc/ib/icon-512.png", image: "https://www.intellobyte.com/_fc/ib/og-image.png",
       telephone: "+91-7666596339", email: "info@intellobyte.com", priceRange: "₹₹",
       address: { "@type": "PostalAddress", addressLocality: "Pune", addressRegion: "Maharashtra", addressCountry: "IN" },
       areaServed: [{ "@type": "City", name: "Pune" }, { "@type": "Country", name: "India" }, "Worldwide"],
       sameAs: ["https://www.linkedin.com/company/intellobyte/", "https://www.instagram.com/intellobyte/"],
       makesOffer: ["Website Development", "Custom Software Development", "iOS & Android App Development", "UI/UX Design", "AI & Automation"]
         .map((n) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: n + " in Pune" } })) },
-    { "@type": "WebSite", "@id": "https://www.intellobyte.in/#site", url: "https://www.intellobyte.in/", name: "Intellobyte", publisher: { "@id": "https://www.intellobyte.in/#org" } },
+    { "@type": "WebSite", "@id": "https://www.intellobyte.com/#site", url: "https://www.intellobyte.com/", name: "Intellobyte", publisher: { "@id": "https://www.intellobyte.com/#org" } },
   ] };
   // contact form: random Framer field ids -> readable names (they appear as labels in the enquiry emails)
   const FIELDS = { "Interested In": ["L2V3IZbIQ", "ie4L5hiuUL2V3IZbIQ", "jr5AiQ8ubL2V3IZbIQ", "hmun05hPE", "AyC_NLXyLhmun05hPE", "MyG4bTCk_hmun05hPE"],

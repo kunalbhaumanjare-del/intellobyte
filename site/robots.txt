@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /work/
 
-Sitemap: https://www.intellobyte.in/sitemap.xml
+Sitemap: https://www.intellobyte.com/sitemap.xml
