@@ -304,3 +304,8 @@ div:has(>canvas[data-paper-shaders]){background:radial-gradient(120% 55% at 15% 
 
 /* Hero: no "Intellobyte Tech Solution" label above the headline (the same component is the Contact section's label: keep that one) */
 [data-framer-name="Hero Headline"] [data-framer-name="AI Driven Agency"]{display:none!important}
+
+/* footer social row: YouTube (copy of the LinkedIn button). When the row is a 2-column grid (narrower screens),
+   YouTube gets its own centred row under Instagram/LinkedIn; on the wide space-between row these rules do nothing and
+   ib-demos.js puts YouTube in the middle with `order`. */
+[data-framer-name="Social Media"]>.ib-yt{grid-column:1/-1!important;justify-self:center!important;width:max-content!important}

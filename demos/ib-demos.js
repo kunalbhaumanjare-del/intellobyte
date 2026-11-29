@@ -744,3 +744,29 @@
   };
   addEventListener("load", () => setTimeout(add, 2500)); setInterval(add, 3000);
 })();
+
+// Footer "Get connected" row: YouTube button next to Instagram / LinkedIn. It is a copy of the LinkedIn button
+// (same look), added after hydration so React's HTML is untouched; re-added if Framer re-renders the row.
+(function () {
+  const YT = "https://www.youtube.com/@IntelloByte";
+  const ICON = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#fff" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>');
+  // wide screens: the row is a space-between flex row -> Instagram | YouTube | LinkedIn. Grid rows keep DOM order.
+  const arrange = (g, li, yt) => { const flex = getComputedStyle(g).display.includes("flex"); yt.style.order = flex ? "1" : ""; li.style.order = flex ? "2" : ""; };
+  const add = () => document.querySelectorAll('[data-framer-name="Social Media"]').forEach((g) => {
+    const li = [...g.children].find((k) => !k.classList.contains("ib-yt") && k.querySelector('a[href*="linkedin.com/company"]'));
+    if (!li) return;
+    const have = g.querySelector(":scope > .ib-yt");
+    if (have) return arrange(g, li, have);
+    const c = li.cloneNode(true);
+    c.classList.add("ib-yt");
+    c.querySelectorAll("[data-framer-name]").forEach((n) => n.setAttribute("data-framer-name", n.getAttribute("data-framer-name").replace("LinkedIn", "YouTube")));
+    const a = c.querySelector("a");
+    a.href = YT; a.target = "_blank"; a.rel = "noopener"; a.setAttribute("aria-label", "Intellobyte on YouTube");
+    const p = c.querySelector("p"); if (p) p.textContent = "YouTube";
+    c.querySelectorAll("img").forEach((i) => { i.removeAttribute("srcset"); i.removeAttribute("sizes"); i.src = ICON; i.alt = ""; });
+    g.appendChild(c);
+    arrange(g, li, c);
+  });
+  addEventListener("load", () => setTimeout(add, 2500)); setInterval(add, 3000);
+  addEventListener("resize", () => { clearTimeout(add.t); add.t = setTimeout(add, 150); }, { passive: true });
+})();
