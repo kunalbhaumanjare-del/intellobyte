@@ -20,7 +20,7 @@ for await (const f of walk("site")) {
   // site icons: replace the template favicon (what Google shows next to the result) with the company logo
   t = t.replace(/<link[^>]*rel="(?:shortcut )?icon"[^>]*>|<link[^>]*rel="apple-touch-icon"[^>]*>/g, "").replace("</head>", icons + "</head>");
   // link-preview card (WhatsApp/LinkedIn/X): brand image + real URL instead of the template's
-  t = t.replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*"/g, `$1http://localhost:3000/_fc/ib/og-image.png?v=${v}"`)
+  t = t.replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*"/g, `$1https://www.intellobyte.com/_fc/ib/og-image.png?v=${v}"`) // absolute: link previews need a full URL
        .replaceAll("https://intellobyte-v1.framer.website", "https://www.intellobyte.com"); // canonical + og:url -> real domain
   if (!t.includes('og:image:width')) t = t.replace('</head>', '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:site_name" content="Intellobyte"></head>');
   // featured card linked to leftover template case studies: point it at the section instead (click opens the demo video)
@@ -163,8 +163,8 @@ for (const d of await readdir("site/_fc/sites", { withFileTypes: true })) {
 
 // ---- SEO + accessibility (server HTML and Framer code changed together, so hydration stays clean). Idempotent. ----
 {
-  const HOME = { t: "Intellobyte | Web Development & Software Company in Pune",
-    d: "Intellobyte is a web development and software company in Pune, India. We build websites, custom software, iOS & Android apps and AI automation for businesses in Pune and worldwide." };
+  const HOME = { t: "Intellobyte | Your Technology Growth Partner in Pune",
+    d: "Intellobyte is your technology growth partner: web development, custom software, iOS & Android apps and AI automation for businesses in Pune and worldwide." };
   const SVC = { t: "Web Development, App & Software Services in Pune | Intellobyte",
     d: "Website development, custom software, iOS & Android app development, UI/UX design and AI automation services in Pune by Intellobyte. Get a free quote for your project." };
   const LD = { "@context": "https://schema.org", "@graph": [
@@ -239,6 +239,16 @@ for (const d of await readdir("site/_fc/sites", { withFileTypes: true })) {
       t = t.replace("description:`Intellobyte Tech Solution builds software apps and websites that industry needs: custom software, UI/UX, AI & automation, web development and business systems.`",
         `description:(typeof location<"u"&&/^\\/services/.test(location.pathname)?${JSON.stringify(SVC.d)}:${JSON.stringify(HOME.d)})`)
         .replace("title:`Intellobyte | Software, Web & App Development`", `title:(typeof location<"u"&&/^\\/services/.test(location.pathname)?${JSON.stringify(SVC.t)}:${JSON.stringify(HOME.t)})`);
+      // already patched by an earlier run: refresh both strings, so a change to HOME/SVC reaches Framer's copy too
+      for (const [k, svc, home] of [["title", SVC.t, HOME.t], ["description", SVC.d, HOME.d]]) {
+        const head = k + ':(typeof location<"u"&&/^\\/services/.test(location.pathname)?';
+        const i = t.indexOf(head); if (i < 0) continue;
+        const end = (q) => { let e = q + 1; while (t[e] !== '"') e += t[e] === "\\" ? 2 : 1; return e + 1; }; // past a JSON string
+        const a = i + head.length; if (t[a] !== '"') continue;
+        const b = end(a); if (t[b] !== ":" || t[b + 1] !== '"') continue;
+        const c = end(b + 1); if (t[c] !== ")") continue;
+        t = t.slice(0, i) + head + JSON.stringify(svc) + ":" + JSON.stringify(home) + t.slice(c);
+      }
       t = t.replace(/`h1`(,\{className:`framer-styles-preset-we9jkf`(?:(?!`h1`)[^]){0,900}?children:`(Partner|Full-Stack AI)`)/g, "`p`$1")
            .replace(/`h1`(,\{className:`framer-styles-preset-we9jkf`(?:(?!`h1`)[^]){0,900}?children:`Let’s Build {2}Intelligent Things`)/g, "`h2`$1");
       t = t.replace("inputName:`Name`,placeholder:`Enter your full name`,type:`text`}", "inputName:`Name`,placeholder:`Enter your full name`,type:`text`,required:!0}")
